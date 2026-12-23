@@ -2,7 +2,8 @@
   "pc_id": "PC-005818",
   "claim": "partial_result",
   "status": "open",
-  "title": "Certified bounds, visco-resistive scaling analysis, and 16-shard 256^3 DNS audit of decaying non-helical MHD turbulence",
+  "revision": 1,
+  "title": "Certified bounds, empirical visco-resistive scaling regressions, and 16-shard 256^3 DNS audit of decaying non-helical MHD turbulence",
   "bundle": {
     "solve_cpp_bytes": 37189,
     "solve_cpp_sha256": "5efef791dca2d43dfaf4bf992ac223c7027cf362b0833c814abb448713152530",
@@ -15,26 +16,33 @@
     "t_final": 60.0,
     "P_m_values": [1, 4, 16, 64],
     "eta_m_range": [2.5e-5, 1.6e-3],
+    "Re_late_range": [14.2, 810.1],
     "seeds": [581800, 581815]
   },
   "certified_precision_dps": 80,
-  "theorems": {
-    "theorem1": {
+  "results": {
+    "proposition1_realizability_and_ceiling": {
+      "formerly": "theorem1",
+      "credit": "Standard Fourier Cauchy-Schwarz/Poincare inequalities; HS21 (arXiv:2012.01393) Eq. 20 and Sec. II.A",
       "ohmic_poincare_constant_1_over_8pi2": ["0.01266514", "0.01266515"],
       "integral_scale_conv_8_over_3": ["2.66666666", "2.66666667"],
+      "integral_scale_conv_2pi": ["6.28318530", "6.28318531"],
       "sigma_M_code_bias_2pi": ["6.28318530", "6.28318531"],
       "max_observed_ohm_ceiling_ratio": 0.5392,
       "helicity_decay_ceiling_pass": "16/16"
     },
-    "theorem2": {
+    "proposition2_decay_algebra_and_conformal": {
+      "formerly": "theorem2",
+      "credit": "HS21 (arXiv:2012.01393) Eqs. 21, 34, 35, Sec. II.B, Sec. IV.2; BJ04 (arXiv:astro-ph/0410032)",
       "table_laws_verified": 12,
       "conformal_invariance_radiation_era": true,
       "hosking_sp_pE": ["1.17647058", "1.17647059"],
       "hosking_sp_pl": ["0.47058823", "0.47058824"],
       "observed_p_S_range": [-0.464, -0.136]
     },
-    "theorem3_ols_1pPm": {
-      "all16_tauR": {
+    "empirical_regressions_single_seed_256": {
+      "formerly": "theorem3",
+      "all16_tauR_1pPm": {
         "n": 16,
         "C": ["0.0545", "0.0546"],
         "alpha": ["0.4596", "0.4597"],
@@ -43,8 +51,22 @@
         "se_beta": ["0.0351", "0.0352"],
         "R2": ["0.97910", "0.97911"],
         "F_05_025": ["9.16", "9.17"],
+        "p_05_025": ["0.00328", "0.00329"],
         "F_05_05": ["103.46", "103.47"],
         "F_025_0": ["108.9", "109.0"]
+      },
+      "all16_tauR_Pm": {
+        "n": 16,
+        "C": ["0.0604", "0.0605"],
+        "alpha": ["0.4598", "0.4599"],
+        "se_alpha": ["0.0360", "0.0361"],
+        "beta": ["0.1494", "0.1495"],
+        "se_beta": ["0.0306", "0.0307"],
+        "R2": ["0.97795", "0.97796"],
+        "F_05_025": ["18.01", "18.02"],
+        "p_05_025": ["0.00017", "0.00018"],
+        "F_05_05": ["156.85", "156.86"],
+        "F_025_0": ["102.9", "103.0"]
       },
       "kSP60_resolved_12_tauR": {
         "n": 12,
@@ -55,6 +77,7 @@
         "se_beta": ["0.0237", "0.0238"],
         "R2": ["0.99148", "0.99149"],
         "F_05_025": ["7.62", "7.63"],
+        "p_05_025": ["0.01155", "0.01156"],
         "F_05_05": ["156.80", "156.81"],
         "F_025_0": ["220.0", "220.1"]
       },
@@ -67,6 +90,7 @@
         "se_beta": ["0.0200", "0.0201"],
         "R2": ["0.99409", "0.99410"],
         "F_05_025": ["10.76", "10.77"],
+        "p_05_025": ["0.00539", "0.00540"],
         "F_05_05": ["209.97", "209.98"],
         "F_025_0": ["293.3", "293.4"]
       },
@@ -79,6 +103,7 @@
         "se_beta": ["0.0225", "0.0226"],
         "R2": ["0.99392", "0.99393"],
         "F_05_025": ["3.27", "3.28"],
+        "p_05_025": ["0.07029", "0.07030"],
         "F_05_05": ["132.70", "132.71"],
         "F_025_0": ["466.5", "466.6"]
       },
@@ -91,12 +116,86 @@
         "se_beta": ["0.0209", "0.0210"],
         "R2": ["0.99492", "0.99493"],
         "F_05_025": ["8.85", "8.86"],
+        "p_05_025": ["0.00748", "0.00749"],
         "F_05_05": ["129.46", "129.47"],
         "F_025_0": ["422.2", "422.3"]
       },
+      "sig_true_lt_010_8_tauR": {
+        "n": 8,
+        "C": ["0.0493", "0.0494"],
+        "alpha": ["0.4696", "0.4697"],
+        "se_alpha": ["0.0433", "0.0434"],
+        "beta": ["0.1956", "0.1957"],
+        "se_beta": ["0.0491", "0.0492"],
+        "R2": ["0.98560", "0.98561"],
+        "F_05_025": ["2.46", "2.47"],
+        "p_05_025": ["0.18006", "0.18007"],
+        "F_05_05": ["40.03", "40.04"],
+        "F_025_0": ["61.3", "61.4"]
+      },
+      "sig_true_lt_010_8_ohmic": {
+        "n": 8,
+        "C": ["0.0324", "0.0325"],
+        "alpha": ["0.5776", "0.5777"],
+        "se_alpha": ["0.0301", "0.0302"],
+        "beta": ["0.2122", "0.2123"],
+        "se_beta": ["0.0341", "0.0342"],
+        "R2": ["0.99510", "0.99511"],
+        "F_05_025": ["3.66", "3.67"],
+        "p_05_025": ["0.10482", "0.10483"],
+        "F_05_05": ["43.74", "43.75"],
+        "F_025_0": ["222.0", "222.1"]
+      },
+      "interaction_lnS_ln1pPm": {
+        "all16_tauR": {
+          "n": 16,
+          "gamma": ["-0.0475", "-0.0474"],
+          "se_gamma": ["0.0172", "0.0173"],
+          "t": ["-2.752", "-2.751"],
+          "p": ["0.01756", "0.01757"],
+          "R2": ["0.98718", "0.98719"]
+        },
+        "kSP60_12_tauR": {
+          "n": 12,
+          "gamma": ["-0.0145", "-0.0144"],
+          "se_gamma": ["0.0232", "0.0233"],
+          "t": ["-0.622", "-0.621"],
+          "p": ["0.55136", "0.55137"],
+          "R2": ["0.99188", "0.99189"]
+        },
+        "all16_ohmic": {
+          "n": 16,
+          "gamma": ["-0.0369", "-0.0368"],
+          "se_gamma": ["0.0093", "0.0094"],
+          "t": ["-3.958", "-3.957"],
+          "p": ["0.00190", "0.00191"],
+          "R2": ["0.99736", "0.99737"]
+        },
+        "kSP60_12_ohmic": {
+          "n": 12,
+          "gamma": ["-0.0386", "-0.0385"],
+          "se_gamma": ["0.0159", "0.0160"],
+          "t": ["-2.422", "-2.421"],
+          "p": ["0.04173", "0.04174"],
+          "R2": ["0.99707", "0.99708"]
+        }
+      },
       "c_SP_ohm_Sge140_range": [0.0450, 0.0559]
     },
-    "theorem4": {
+    "bnv24_2pi_comparison": {
+      "reference": "arXiv:2401.08569 (BNV24 Sec. 2, Table 1; consistent with arXiv:2206.07513 and arXiv:1404.2238)",
+      "convention_ratio_lB_over_xiM": ["6.28318530", "6.28318531"],
+      "bnv24_S2pi_range": ["2425.3", "36631.0"],
+      "bnv24_Re2pi_range": ["386.0", "1177.0"],
+      "task3_Lu_2pi": ["128.93", "128.94"],
+      "task3_CM": ["9.510", "9.511"],
+      "slope_task3_to_M5": ["0.3846", "0.3847"],
+      "slope_M4_to_M2": ["0.2521", "0.2522"],
+      "interpretation": "Different (S, Re, P_m) regimes: PC-5818 probes lower S, lower Re, higher P_m pre-plasmoid runs, excluding P_m-independent S^{1/4} within that regime rather than contradicting BNV24's higher-S/Re Table 1 runs."
+    },
+    "proposition3_reconnection_and_grid": {
+      "formerly": "theorem4",
+      "credit": "PMW84; ULS10; LSU13; HS23 (arXiv:2203.03573) Eqs. 14-15; Kumar & Brandenburg (2026, arXiv:2605.18946)",
       "Sc_Pm1": ["14142.13", "14142.14"],
       "Sc_Pm64": ["80622.57", "80622.58"],
       "N_min_1x_at_Sc": ["1199.99", "1200.01"],
@@ -105,17 +204,24 @@
       "spearman_kSP60_vs_ftail_all16": 1.0,
       "spearman_keta60_vs_ftail_all16": 0.920588,
       "spearman_kSP60_vs_ftail_nz12": 1.0,
-      "spearman_keta60_vs_ftail_nz12": 0.839161
+      "spearman_keta60_vs_ftail_nz12": 0.839161,
+      "kumar_brandenburg_2026_plasmoid_alpha": -0.107,
+      "kumar_brandenburg_2026_plasmoid_ci68": [-0.241, 0.018]
     },
-    "theorem5_helicity_crossover_sig1e-2": {
+    "lemma1_helicity_crossover_sig1e-2": {
+      "formerly": "theorem5",
+      "credit": "HS21 (arXiv:2012.01393) Sec. IV.1; BJ04 (arXiv:astro-ph/0410032)",
       "hosking_fast_a0": ["999.999", "1000.001"],
       "hosking_sp_a05": ["681.292", "681.293"],
       "hosking_res_a1": ["464.158", "464.159"]
     }
   },
   "audit_caveats": [
-    "solve.cpp line 644 under-reports |sigma_M| by exact factor 2*pi (true max 0.2019 on task 8, 0.1936 on task 14).",
-    "l_B = 2*pi <k^-1> is 8/3 times larger than Brandenburg's (3*pi/4)<k^-1>; S_code=7861.9 corresponds to S_Br=2948.2.",
+    "solve.cpp line 644 under-reports |sigma_M| by exact factor 2*pi (true max 0.2019 on task 8, 0.1936 on task 14; 8/16 shards exceed |sigma_M_true(60)| > 0.10).",
+    "Re_late = S_late / P_m spans [14.2, 810.1] (Re_2pi in [2.3, 128.9]), dropping to 14.2, 23.6, and 32.4 on tasks 12, 8, and 13.",
+    "BNV24 (arXiv:2401.08569 Sec. 2), ZSB22, and BKT15 define xi_M = <k^-1> (factor 2*pi relative to l_B = 2*pi<k^-1>, NOT 8/3); the 8/3 factor relates l_B to the distinct (3*pi/4)<k^-1> convention.",
+    "Exact F(0.5,0.25) rejects pure (1/2, 1/4) at p < 0.05 on all-16 tau_E/tau_A (p=0.0033), n=12 tau_E/tau_A (p=0.0116), n=11 tau_E/tau_A (p=0.0054), and n=12 Ohmic (p=0.0075), and rejects unshifted P_m (F=18.02, p=0.00018), while failing to reject on all-16 Ohmic (p=0.0703) and |sigma_M_true(60)|<0.10 (n=8: p=0.1801 tau_E/tau_A, p=0.1048 Ohmic).",
+    "A significant negative ln(S)*ln(1+P_m) interaction appears in all-16 tau_E/tau_A (-0.0475 +/- 0.0173, p=0.0176), all-16 Ohmic (-0.0369 +/- 0.0093, p=0.0019), and n=12 Ohmic (-0.0386 +/- 0.0159, p=0.0417).",
     "Full [0,60] trapezoid energy balance deficit reaches +25.6% (task 12) due to coarse dt_diag=0.5 sampling of the [0,0.5] viscous spike (+28.47%); late [30,60] balance holds to <=0.00136 (trapezoid) and <=0.00129 (piecewise power-law).",
     "All 16 runs exceed k_dealias=85.33 in naive k_eta during the early transient (k_eta_max in [91.6, 956.9]); at t=60, 5/16 exceed k_dealias in k_eta and 4/16 exceed k_dealias in k_SP (tasks 7, 11, 14, 15).",
     "l_B / L_box reaches [0.233, 0.469] at t=60, contaminating low-k Hosking estimators (I_H(k<=1)/I_H(k<=3.5) in [1.585, 9.805]; p_IH12 in [-2.259, -0.405]).",
@@ -123,7 +229,8 @@
   ],
   "open_questions": [
     "Asymptotic P_m and S scaling of tau_E/tau_A for 3D turbulent non-helical decay at S >> S_c(P_m) ~ 10^4 (1+P_m)^{1/2}.",
-    "Whether local current sheets in 3D decaying turbulence remain sub-critical or enter a plasmoid-dominated P_m^{1/2} (vs P_m^{1/4}) regime.",
+    "Whether 3D decaying current sheets follow the steep (1+P_m)^{1/2} marginal-sheet scaling (CGW15/HS23 Eq. 14), an intermediate (1+P_m)^{1/4} scaling, or the weak plasmoid P_m scaling reported by Kumar & Brandenburg (2026, alpha=-0.107, 68% CI [-0.241, 0.018]).",
+    "Reconciling the finite-S/low-Re pre-plasmoid scaling with BNV24's higher-S/Re Table 1 S^{1/4} scaling across overlapping (S, Re, P_m) domains.",
     "Hosking-integral vs anastrophy dominance at large scale separation L_box/l_B >> 10 and |sigma_M_true| << 1e-3.",
     "Non-conformal radiation-era corrections (g_* transitions, free-streaming drag, Spitzer resistivity)."
   ],

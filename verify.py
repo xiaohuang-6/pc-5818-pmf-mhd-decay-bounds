@@ -6,13 +6,17 @@ Verifies:
   1. Bundle integrity (solve.cpp SHA-256, deterministic gzip -9 -n headers,
      lossless decompression and SHA-256 of all 16 shards in data/).
   2. Complete forensic audit of all 16 256^3 DNS shards (Parseval spectra,
-     finite-difference tau_E/tau_A, summary exponents, exact 2*pi sigma_M
-     realizability bug, 8/3 integral-scale convention factor, [0, 0.5]
-     quadrature deficit vs [30, 60] piecewise power-law energy balance,
-     Sweet-Parker k_SP vs Kolmogorov k_eta dissipation-tail rank ordering,
-     Ohmic fraction f_ohm, box confinement l_B/L_box, Hosking I_H flatness).
-  3. Theorems 1-5 (symbolic sympy proofs, 80-dps outward-rounded python-flint
-     arb brackets, extremal tightness checks, and validation on all 16 shards).
+     finite-difference tau_E/tau_A, summary exponents, Re consistency and
+     Re_late, exact 2*pi sigma_M realizability bug, 8/3 vs 2*pi integral-scale
+     convention factors, [0, 0.5] quadrature deficit vs [30, 60] piecewise
+     power-law energy balance, Sweet-Parker k_SP vs Kolmogorov k_eta
+     dissipation-tail rank ordering, Ohmic fraction f_ohm, box confinement
+     l_B/L_box, Hosking I_H flatness).
+  3. Propositions 1-3 and Lemma 1 (symbolic sympy proofs, 80-dps
+     outward-rounded python-flint arb brackets, extremal tightness checks, and
+     validation on all 16 shards), empirical (S, P_m) regressions (exact F and
+     t p-values, ln(S)*ln(1+P_m) interaction, |sigma_M_true(60)| < 0.10 subset),
+     and matching 2*pi-unit comparison with BNV24 Table 1.
   4. Twelve non-tautological fail-closed tamper tests invoking real verifier
      functions on corrupted copies.
   5. Hash-based privacy and hygiene scan across all repository files (including
@@ -130,6 +134,32 @@ def fmt_bracket(x: arb, digits: int = 6) -> str:
     return f"[{lo_s}, {hi_s}]"
 
 
+def f_pvalue_arb(f_val: arb, d1: int, d2: int) -> arb:
+    """Exact 80-dps upper-tail p-value P(F_{d1,d2} >= f_val) via regularized incomplete beta."""
+    require(f_val >= arb(0) and d1 >= 1 and d2 >= 1, "Invalid F-test parameters")
+    x = arb(d2) / (arb(d2) + arb(d1) * f_val)
+    return x.beta_lower(arb(d2) / arb(2), arb(d1) / arb(2), regularized=1)
+
+
+def t_pvalue_2sided_arb(t_val: arb, df: int) -> arb:
+    """Exact 80-dps two-sided p-value P(|t_{df}| >= |t_val|) via regularized incomplete beta."""
+    require(df >= 1, "Invalid t-test degrees of freedom")
+    x = arb(df) / (arb(df) + t_val * t_val)
+    return x.beta_lower(arb(df) / arb(2), arb(1) / arb(2), regularized=1)
+
+
+def verify_stat_cdfs() -> None:
+    """Cross-check arb F and t CDF implementations against exact closed forms."""
+    for d2 in (5, 9, 13):
+        for f_str in ("2.5", "9.16", "18.02"):
+            fv = arb(f_str)
+            p_beta = f_pvalue_arb(fv, 2, d2)
+            p_closed = (arb(1) + arb(2) * fv / arb(d2)) ** (-arb(d2) / arb(2))
+            require(abs(p_beta - p_closed) < arb("1e-70"), f"F CDF mismatch for d2={d2}, F={f_str}")
+    p_cauchy = t_pvalue_2sided_arb(arb(1), 1)
+    require(abs(p_cauchy - arb("0.5")) < arb("1e-75"), "t_1 CDF mismatch against exact 1/2")
+
+
 def check_gzip_deterministic_header(gz_bytes: bytes, label: str) -> None:
     require(len(gz_bytes) >= 18, f"{label}: truncated gzip header")
     require(gz_bytes[:2] == b"\x1f\x8b" and gz_bytes[2] == 8, f"{label}: bad gzip magic/method")
@@ -205,7 +235,7 @@ def spearman_corr(x: list[float], y: list[float]) -> float:
 
 
 def audit_shard_row(obj: dict[str, Any], task_id: int) -> dict[str, Any]:
-    """Verify internal consistency, spectra, energy balance, and Theorem 1 bounds on one shard."""
+    """Verify internal consistency, spectra, energy balance, and Proposition 1 bounds on one shard."""
     ts = obj["timeseries"]
     s = obj["summary"]
     require(len(ts) == 121, f"task {task_id}: expected 121 timeseries points, got {len(ts)}")
@@ -223,17 +253,21 @@ def audit_shard_row(obj: dict[str, Any], task_id: int) -> dict[str, Any]:
     require(float(np.max(np.abs(sbf[86:]))) == 0.0 and float(np.max(np.abs(suf[86:]))) == 0.0,
             f"task {task_id}: non-zero dealiased mode above k=85")
 
-    # 2. Check finite-difference tau_E_over_tau_A and Theorem 1 pointwise inequalities.
+    # 2. Check finite-difference tau_E_over_tau_A and Proposition 1 pointwise inequalities.
     max_tau_err = 0.0
     max_ohm_ceil_ratio = 0.0
     max_sig_true = 0.0
     max_sig_ratio_err = 0.0
+    max_re_err = 0.0
     max_keta = 0.0
     for k, r in enumerate(ts):
         for key in ("E_B", "E_u", "l_B", "v_A", "tau_A", "S", "Re", "eps_B", "eps_u", "H_M",
                     "sigma_M", "I_H_k1", "I_H_k12", "I_H_k13", "J_rms", "J_max", "k_eta", "k_nu"):
             require(math.isfinite(r[key]), f"task {task_id} idx {k}: non-finite {key}")
-        # Theorem 1A: Exact sigma_M realizability and exact 2*pi code under-reporting.
+        re_err = abs(r["Re"] - r["S"] / obj["P_m"])
+        max_re_err = max(max_re_err, re_err)
+        require(re_err < 1e-4, f"task {task_id} idx {k}: Re != S/P_m ({re_err})")
+        # Proposition 1A: Exact sigma_M realizability and exact 2*pi code under-reporting.
         bound_hm = (r["l_B"] / math.pi) * r["E_B"]
         sig_true = r["H_M"] / bound_hm
         require(abs(sig_true) <= 1.0 + 1e-12, f"task {task_id} idx {k}: helicity realizability violated")
@@ -243,7 +277,7 @@ def audit_shard_row(obj: dict[str, Any], task_id: int) -> dict[str, Any]:
         max_sig_true = max(max_sig_true, abs(sig_true))
         max_keta = max(max_keta, r["k_eta"])
 
-        # Theorem 1B: Exact Poincaré/Jensen Ohmic ceiling tau_E^Ohm / tau_A <= S / (8 pi^2).
+        # Proposition 1B: Exact Poincaré/Jensen Ohmic ceiling tau_E^Ohm / tau_A <= S / (8 pi^2).
         if k >= 1:
             tauR_ohm = (r["E_B"] / r["eps_B"]) / r["tau_A"]
             ceil_val = r["S"] / (8.0 * math.pi ** 2)
@@ -281,11 +315,13 @@ def audit_shard_row(obj: dict[str, Any], task_id: int) -> dict[str, Any]:
     tauR_mean = float(np.mean(tauR_late_vals))
     tauR_std = float(np.std(tauR_late_vals))
     S_late_mean = float(np.mean(S_fit))
+    Re_late_mean = float(np.mean([r["Re"] for r in late]))
     require(abs(tauR_mean - s["tau_E_over_tau_A_late_mean"]) < 1e-7, f"task {task_id}: tauR_mean mismatch")
     require(abs(tauR_std - s["tau_E_over_tau_A_late_std"]) < 1e-7, f"task {task_id}: tauR_std mismatch")
     require(abs(S_late_mean - s["S_late_mean"]) < 1e-5, f"task {task_id}: S_late_mean mismatch")
+    require(abs(Re_late_mean - S_late_mean / obj["P_m"]) < 1e-4, f"task {task_id}: Re_late != S_late/P_m")
 
-    # 4. Theorem 1C: Helicity decay-rate ceiling on [30, 60].
+    # 4. Proposition 1C: Helicity decay-rate ceiling on [30, 60].
     hm_30 = abs(ts[s0]["H_M"])
     hm_60 = abs(ts[-1]["H_M"])
     dlnH_rate = abs((math.log(hm_60) - math.log(hm_30)) / (ts[-1]["t"] - ts[s0]["t"]))
@@ -298,7 +334,7 @@ def audit_shard_row(obj: dict[str, Any], task_id: int) -> dict[str, Any]:
     hel_ceil_mean = float(np.mean(hel_ceil_vals))
     require(dlnH_rate / dlnE_ohm_mean <= hel_ceil_mean, f"task {task_id}: helicity decay ceiling violated")
 
-    # 5. Theorem 1D: Exact current-sheet wavenumber identity k_J l_B = sqrt(S / (2 tauR_ohm)).
+    # 5. Proposition 1D: Exact current-sheet wavenumber identity k_J l_B = sqrt(S / (2 tauR_ohm)).
     r_last = ts[-1]
     kJ_lB = math.sqrt(r_last["eps_B"] / (2.0 * obj["eta_m"] * r_last["E_B"])) * r_last["l_B"]
     kJ_lB_id = math.sqrt(r_last["S"] / (2.0 * (r_last["E_B"] / r_last["eps_B"]) / r_last["tau_A"]))
@@ -340,6 +376,7 @@ def audit_shard_row(obj: dict[str, Any], task_id: int) -> dict[str, Any]:
         "eta_m": obj["eta_m"],
         "nu": obj["nu"],
         "S_late": S_late_mean,
+        "Re_late": Re_late_mean,
         "S_final": r_last["S"],
         "tauR_late": tauR_mean,
         "tauR_std": tauR_std,
@@ -378,6 +415,7 @@ def audit_shard_row(obj: dict[str, Any], task_id: int) -> dict[str, Any]:
         "err_euf": err_euf,
         "max_tau_err": max_tau_err,
         "max_sig_ratio_err": max_sig_ratio_err,
+        "max_re_err": max_re_err,
         "dlnH_over_dlnE": dlnH_rate / dlnE_ohm_mean,
         "hel_ceil_mean": hel_ceil_mean,
     }
@@ -398,8 +436,8 @@ def check_resolution_ranking(rows: list[dict[str, Any]]) -> tuple[float, float, 
     return rho_sp_all, rho_eta_all, rho_sp_nz, rho_eta_nz
 
 
-def verify_theorem1_symbolic_and_arb() -> dict[str, Any]:
-    """Verify exact Theorem 1 constants and extremal Beltrami tightness."""
+def verify_prop1_symbolic_and_arb() -> dict[str, Any]:
+    """Verify exact Proposition 1 constants and extremal Beltrami tightness."""
     # Symbolic Hölder/Jensen check for single-shell saturation.
     k0, E, eta, ell = sp.symbols("k0 E eta ell", positive=True)
     # Single shell k = k0: <k^-1> = 1/k0, l_B = 2*pi/k0, eps_B = 2*eta*k0^2*E, S = vA*l_B/eta
@@ -410,7 +448,7 @@ def verify_theorem1_symbolic_and_arb() -> dict[str, Any]:
     S = vA * lB / eta
     tauR_ohm = (E / epsB) / tauA
     require(sp.simplify(tauR_ohm - S / (8 * sp.pi ** 2)) == 0, "Single-shell ceiling saturation failed")
-    # Brandenburg 3*pi/4 convention: l_B^(B) = (3/8)*l_B => S^(B) = (3/8)*S, tauR^(B) = (8/3)*tauR
+    # (3*pi/4)<k^-1> convention: l_B^(3pi/4) = (3/8)*l_B => S^(3pi/4) = (3/8)*S, tauR^(3pi/4) = (8/3)*tauR
     c_conv = sp.Rational(3, 8)
     require(sp.simplify((tauR_ohm / c_conv) - (S * c_conv) / (8 * sp.pi ** 2 * c_conv ** 2)) == 0,
             "Convention scaling mismatch")
@@ -434,12 +472,13 @@ def verify_theorem1_symbolic_and_arb() -> dict[str, Any]:
     return {
         "inv_8pi2": fmt_bracket(one_over_8pi2, 8),
         "conv_factor_8_3": fmt_bracket(conv_8_3, 8),
+        "conv_factor_2pi": fmt_bracket(two_pi, 8),
         "sigma_M_bias_2pi": fmt_bracket(two_pi, 8),
         "jensen_3mode_ratio": fmt_bracket(k2 * invk * invk, 6),
     }
 
 
-def verify_theorem2_scaling_algebra() -> dict[str, Any]:
+def verify_prop2_scaling_algebra() -> dict[str, Any]:
     """Symbolically prove the universal (a, b, alpha) -> (p_l, p_E, p_S) decay law."""
     a, b, alpha = sp.symbols("a b alpha", positive=True)
     Delta = 2 * a * (1 + alpha) + b * (1 - alpha)
@@ -470,9 +509,9 @@ def verify_theorem2_scaling_algebra() -> dict[str, Any]:
     out_rows = []
     for name, av, bv, alv, pl_e, pE_e, pS_e in table_checks:
         subs = {a: av, b: bv, alpha: alv}
-        require(sp.simplify(p_l.subs(subs) - pl_e) == 0, f"Theorem 2 {name} alpha={alv} p_l mismatch")
-        require(sp.simplify(p_E.subs(subs) - pE_e) == 0, f"Theorem 2 {name} alpha={alv} p_E mismatch")
-        require(sp.simplify(p_S.subs(subs) - pS_e) == 0, f"Theorem 2 {name} alpha={alv} p_S mismatch")
+        require(sp.simplify(p_l.subs(subs) - pl_e) == 0, f"Proposition 2 {name} alpha={alv} p_l mismatch")
+        require(sp.simplify(p_E.subs(subs) - pE_e) == 0, f"Proposition 2 {name} alpha={alv} p_E mismatch")
+        require(sp.simplify(p_S.subs(subs) - pS_e) == 0, f"Proposition 2 {name} alpha={alv} p_S mismatch")
         out_rows.append((name, str(alv), str(pl_e), str(pE_e), str(pS_e)))
 
     # Verify exact conformal-time FLRW invariance in ultrarelativistic radiation era
@@ -520,10 +559,16 @@ def arb_ols_fit(rows: list[dict[str, Any]], dep_key: str, use_one_plus_pm: bool 
                     [s2 * XTX_inv[2, 1], s2 * XTX_inv[2, 2]]])
     cov2_inv = cov2.inv()
 
-    def f_stat(a0: arb, b0: arb) -> arb:
+    def f_test(a0: arb, b0: arb) -> tuple[arb, arb]:
         dv = arb_mat([[beta[1, 0] - a0], [beta[2, 0] - b0]])
-        return (dv.transpose() * cov2_inv * dv)[0, 0] / arb(2)
+        f_val = (dv.transpose() * cov2_inv * dv)[0, 0] / arb(2)
+        return f_val, f_pvalue_arb(f_val, 2, n - 3)
 
+    f00, p00 = f_test(arb(0), arb(0))
+    f10, p10 = f_test(arb(1), arb(0))
+    f0250, p0250 = f_test(arb(1) / arb(4), arb(0))
+    f05025, p05025 = f_test(arb(1) / arb(2), arb(1) / arb(4))
+    f0505, p0505 = f_test(arb(1) / arb(2), arb(1) / arb(2))
     return {
         "n": n,
         "C": beta[0, 0].exp(),
@@ -533,16 +578,60 @@ def arb_ols_fit(rows: list[dict[str, Any]], dep_key: str, use_one_plus_pm: bool 
         "se_b": se[2],
         "R2": r2,
         "rms": rms,
-        "F_0_0": f_stat(arb(0), arb(0)),
-        "F_1_0": f_stat(arb(1), arb(0)),
-        "F_025_0": f_stat(arb(1) / arb(4), arb(0)),
-        "F_05_025": f_stat(arb(1) / arb(2), arb(1) / arb(4)),
-        "F_05_05": f_stat(arb(1) / arb(2), arb(1) / arb(2)),
+        "F_0_0": f00,
+        "p_0_0": p00,
+        "F_1_0": f10,
+        "p_1_0": p10,
+        "F_025_0": f0250,
+        "p_025_0": p0250,
+        "F_05_025": f05025,
+        "p_05_025": p05025,
+        "F_05_05": f0505,
+        "p_05_05": p0505,
     }
 
 
-def verify_theorem3_regressions(rows: list[dict[str, Any]], expected_a_bounds: tuple[float, float] = (0.45, 0.65)) -> dict[str, Any]:
-    """Run certified 80-dps arb regressions across full and resolution-filtered subsets."""
+def arb_ols_interaction(rows: list[dict[str, Any]], dep_key: str) -> dict[str, Any]:
+    """Exact 80-dps arb OLS for ln(dep) = b0 + a*ln(S) + b*ln(1+Pm) + g*ln(S)*ln(1+Pm)."""
+    n = len(rows)
+    require(n >= 6, f"Too few rows for interaction OLS: {n}")
+    X_list = []
+    y_list = []
+    for r in rows:
+        lS = arb(str(r["S_late"])).log()
+        lP = (arb(str(r["P_m"])) + arb(1)).log()
+        X_list.append([arb(1), lS, lP, lS * lP])
+        y_list.append([arb(str(r[dep_key])).log()])
+    X = arb_mat(X_list)
+    y = arb_mat(y_list)
+    XT = X.transpose()
+    XTX_inv = (XT * X).inv()
+    beta = XTX_inv * (XT * y)
+    res = y - X * beta
+    rss = sum(res[i, 0] * res[i, 0] for i in range(n))
+    y_mean = sum(y[i, 0] for i in range(n)) / arb(n)
+    tss = sum((y[i, 0] - y_mean) ** 2 for i in range(n))
+    r2 = arb(1) - rss / tss
+    s2 = rss / arb(n - 4)
+    se = [(s2 * XTX_inv[j, j]).sqrt() for j in range(4)]
+    t_g = beta[3, 0] / se[3]
+    p_g = t_pvalue_2sided_arb(t_g, n - 4)
+    return {
+        "n": n,
+        "a": beta[1, 0],
+        "se_a": se[1],
+        "b": beta[2, 0],
+        "se_b": se[2],
+        "g": beta[3, 0],
+        "se_g": se[3],
+        "t_g": t_g,
+        "p_g": p_g,
+        "R2": r2,
+    }
+
+
+def verify_empirical_regressions(rows: list[dict[str, Any]], expected_a_bounds: tuple[float, float] = (0.45, 0.65)) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Run certified 80-dps arb regressions and interaction tests across full and filtered subsets."""
     subsets = {
         "all16_pm1": (rows, "tauR_late", True),
         "all16_pm": (rows, "tauR_late", False),
@@ -554,18 +643,27 @@ def verify_theorem3_regressions(rows: list[dict[str, Any]], expected_a_bounds: t
         "all16_ohm": (rows, "tauR_ohm_late", True),
         "ksp60_res_ohm_12": ([r for r in rows if r["kSP_60"] <= K_DEALIAS], "tauR_ohm_late", True),
         "ftail_001_ohm_11": ([r for r in rows if r["f_tail"] <= 0.01], "tauR_ohm_late", True),
+        "sig_lt_010_8": ([r for r in rows if abs(r["sig_true_60"]) < 0.10], "tauR_late", True),
+        "sig_lt_010_ohm_8": ([r for r in rows if abs(r["sig_true_60"]) < 0.10], "tauR_ohm_late", True),
     }
     require(len(subsets["ksp60_res_12"][0]) == 12, "Expected 12 runs with k_SP,60 <= k_dealias")
     require(len(subsets["ftail_001_11"][0]) == 11, "Expected 11 runs with f_tail <= 0.01")
     require(len(subsets["keta60_res_11"][0]) == 11, "Expected 11 runs with k_eta,60 <= k_dealias")
     require(len(subsets["keta30_res_10"][0]) == 10, "Expected 10 runs with k_eta,30 <= k_dealias")
+    require(len(subsets["sig_lt_010_8"][0]) == 8, "Expected 8 runs with |sigma_M_true(60)| < 0.10")
 
     results: dict[str, Any] = {}
     for name, (sub, dep, flag) in subsets.items():
-        fit = arb_ols_fit(sub, dep, flag)
-        results[name] = fit
+        results[name] = arb_ols_fit(sub, dep, flag)
 
-    # Sanity & physical bounds checks (also exercised by tamper test).
+    interactions = {
+        "all16_tauR": arb_ols_interaction(rows, "tauR_late"),
+        "ksp60_12_tauR": arb_ols_interaction(subsets["ksp60_res_12"][0], "tauR_late"),
+        "all16_ohm": arb_ols_interaction(rows, "tauR_ohm_late"),
+        "ksp60_12_ohm": arb_ols_interaction(subsets["ksp60_res_ohm_12"][0], "tauR_ohm_late"),
+    }
+
+    # Sanity & physical bounds checks (also exercised by tamper test T10).
     res12 = results["ksp60_res_12"]
     require(arb(str(expected_a_bounds[0])) <= res12["a"] and res12["a"] <= arb(str(expected_a_bounds[1])),
             f"Resolved alpha {res12['a']} outside expected interval {expected_a_bounds}")
@@ -574,10 +672,51 @@ def verify_theorem3_regressions(rows: list[dict[str, Any]], expected_a_bounds: t
     require(res12["F_0_0"] > arb(500), "Expected strong rejection of Alfvenic (0,0)")
     require(res12["F_1_0"] > arb(100), "Expected strong rejection of resistive (1,0)")
     require(res12["b"] > arb("0.10"), "Expected positive visco-resistive Pm exponent")
-    return results
+    # Verify exact p-value rejections vs non-rejections at alpha=0.05.
+    for key in ("all16_pm1", "all16_pm", "ksp60_res_12", "ftail_001_11", "ksp60_res_ohm_12"):
+        require(results[key]["p_05_025"] < arb("0.05"), f"Expected p(0.5,0.25) < 0.05 for {key}")
+    require(results["all16_ohm"]["p_05_025"] > arb("0.05"), "Expected p(0.5,0.25) > 0.05 for all16_ohm")
+    for key in ("all16_tauR", "all16_ohm", "ksp60_12_ohm"):
+        require(interactions[key]["g"] < arb(0) and interactions[key]["p_g"] < arb("0.05"),
+                f"Expected significant negative interaction for {key}")
+    return results, interactions
 
 
-def verify_theorem4_reconnection_and_grid(lsu_outflow_exp: sp.Rational = sp.Rational(1, 2)) -> dict[str, Any]:
+def verify_bnv24_2pi_comparison(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compare Task 3 (P_m=1) and BNV24 (arXiv:2401.08569) Table 1 in matching 2*pi units."""
+    # BNV24 Sec. 2 defines xi_M = <k^-1> and tau = C_M * xi_M / v_A, so l_B = 2*pi * xi_M,
+    # S_2pi = 2*pi * Lu, and C_M = 2*pi * (tau_E / tau_A).
+    bnv_table1 = [
+        ("M0", 10, arb(5400), arb("36.0")),
+        ("M1", 5, arb(5830), arb("30.5")),
+        ("M2", 2, arb(2354), arb("26.2")),
+        ("M3", 5, arb(2186), arb("25.6")),
+        ("M4", 2, arb(823), arb("20.1")),
+        ("M5", 1, arb(386), arb("14.5")),
+    ]
+    s2pi_vals = [arb(2) * PI_ARB * lu for _, _, lu, _ in bnv_table1]
+    re2pi_vals = [lu / arb(pm) for _, pm, lu, _ in bnv_table1]
+    t3 = rows[3]
+    lu_t3 = arb(str(t3["S_late"])) / (arb(2) * PI_ARB)
+    cm_t3 = arb(str(t3["tauR_late"])) * (arb(2) * PI_ARB)
+    lu_m5, cm_m5 = bnv_table1[5][2], bnv_table1[5][3]
+    lu_m4, cm_m4 = bnv_table1[4][2], bnv_table1[4][3]
+    lu_m2, cm_m2 = bnv_table1[2][2], bnv_table1[2][3]
+    slope_t3_m5 = (cm_m5 / cm_t3).log() / (lu_m5 / lu_t3).log()
+    slope_m4_m2 = (cm_m2 / cm_m4).log() / (lu_m2 / lu_m4).log()
+    return {
+        "S2pi_min": min(s2pi_vals),
+        "S2pi_max": max(s2pi_vals),
+        "Re2pi_bnv_min": min(re2pi_vals),
+        "Re2pi_bnv_max": max(re2pi_vals),
+        "t3_Lu": lu_t3,
+        "t3_CM": cm_t3,
+        "slope_t3_m5": slope_t3_m5,
+        "slope_m4_m2": slope_m4_m2,
+    }
+
+
+def verify_prop3_reconnection_and_grid(lsu_outflow_exp: sp.Rational = sp.Rational(1, 2)) -> dict[str, Any]:
     """Derive Park-Monticello-White (1984) and LSU (2013) exponents and N_min(S, Pm)."""
     L, vA, eta, Pm, S, Sc0 = sp.symbols("L vA eta Pm S Sc0", positive=True)
     # 1. Exact Park-Monticello-White (1984) momentum + mass + Ohm balance:
@@ -633,7 +772,7 @@ def verify_theorem4_reconnection_and_grid(lsu_outflow_exp: sp.Rational = sp.Rati
     }
 
 
-def verify_theorem5_helicity_crossover() -> dict[str, Any]:
+def verify_lemma1_helicity_crossover() -> dict[str, Any]:
     """Certify helicity-dominance crossover factor t_hel / t_0 = |sigma_M(0)|^{-1/(p_E - p_l)}."""
     exponents = {
         "hosking_fast_a0": arb(10) / arb(9) - arb(4) / arb(9),   # 2/3
@@ -748,7 +887,7 @@ def run_tamper_tests(shards: list[dict[str, Any]], rows: list[dict[str, Any]]) -
             load_and_verify_bundle(tr)
     expect_fail("T2_shard_byte_flip", t2)
 
-    # T3: Inflated tau_E^Ohm / tau_A above Theorem 1 exact Poincaré ceiling S / (8 pi^2).
+    # T3: Inflated tau_E^Ohm / tau_A above Proposition 1 exact Poincaré ceiling S / (8 pi^2).
     def t3() -> None:
         bad = copy.deepcopy(shards[0])
         r = bad["timeseries"][-1]
@@ -799,14 +938,14 @@ def run_tamper_tests(shards: list[dict[str, Any]], rows: list[dict[str, Any]]) -
         check_resolution_ranking(bad_rows)
     expect_fail("T9_kSP_rank_swap", t9)
 
-    # T10: Fabricated alpha=0.25 expectation rejected by verify_theorem3_regressions.
+    # T10: Fabricated alpha=0.25 expectation rejected by verify_empirical_regressions.
     def t10() -> None:
-        verify_theorem3_regressions(rows, expected_a_bounds=(0.20, 0.30))
+        verify_empirical_regressions(rows, expected_a_bounds=(0.20, 0.30))
     expect_fail("T10_fabricated_alpha_025", t10)
 
-    # T11: Wrong outflow viscosity exponent in Theorem 4 LSU13 check.
+    # T11: Wrong outflow viscosity exponent in Proposition 3 LSU13 check.
     def t11() -> None:
-        verify_theorem4_reconnection_and_grid(lsu_outflow_exp=sp.Rational(1, 4))
+        verify_prop3_reconnection_and_grid(lsu_outflow_exp=sp.Rational(1, 4))
     expect_fail("T11_wrong_lsu13_exp", t11)
 
     # T12: Forbidden private identifier caught by actual privacy scanner.
@@ -819,15 +958,17 @@ def run_tamper_tests(shards: list[dict[str, Any]], rows: list[dict[str, Any]]) -
 
 
 def main() -> None:
+    verify_stat_cdfs()
     manifest, shards, _ = load_and_verify_bundle(REPO_ROOT)
     rows = [audit_shard_row(obj, i) for i, obj in enumerate(shards)]
     rho_sp_all, rho_eta_all, rho_sp_nz, rho_eta_nz = check_resolution_ranking(rows)
 
-    th1 = verify_theorem1_symbolic_and_arb()
-    th2 = verify_theorem2_scaling_algebra()
-    th3 = verify_theorem3_regressions(rows)
-    th4 = verify_theorem4_reconnection_and_grid()
-    th5 = verify_theorem5_helicity_crossover()
+    pr1 = verify_prop1_symbolic_and_arb()
+    pr2 = verify_prop2_scaling_algebra()
+    reg, inter = verify_empirical_regressions(rows)
+    bnv = verify_bnv24_2pi_comparison(rows)
+    pr3 = verify_prop3_reconnection_and_grid()
+    lm1 = verify_lemma1_helicity_crossover()
 
     n_tamper = run_tamper_tests(shards, rows)
     n_text, n_gz = privacy_and_hygiene_scan(REPO_ROOT)
@@ -845,6 +986,9 @@ def main() -> None:
     n_keta_over_max = sum(1 for r in rows if r["k_eta_max"] > K_DEALIAS)
     n_keta_over_60 = sum(1 for r in rows if r["k_eta_60"] > K_DEALIAS)
     n_ksp_over_60 = sum(1 for r in rows if r["kSP_60"] > K_DEALIAS)
+    n_sig_gt_010 = sum(1 for r in rows if abs(r["sig_true_60"]) > 0.10)
+    min_Re = min(r["Re_late"] for r in rows)
+    max_Re = max(r["Re_late"] for r in rows)
     min_pS = min(r["p_S"] for r in rows)
     max_pS = max(r["p_S"] for r in rows)
     min_lB_L = min(r["lB_over_L_60"] for r in rows)
@@ -859,15 +1003,23 @@ def main() -> None:
     c_sp_ohm = [r["tauR_ohm_late"] / (math.sqrt(r["S_late"]) * (1.0 + r["P_m"]) ** 0.25) for r in rows if r["S_late"] >= 140.0]
 
     def fmt_fit(key: str) -> str:
-        f = th3[key]
+        f = reg[key]
         return (
             f"n={f['n']} C={fmt_bracket(f['C'], 4)} "
             f"a={fmt_bracket(f['a'], 4)}+/-{fmt_bracket(f['se_a'], 4)} "
             f"b={fmt_bracket(f['b'], 4)}+/-{fmt_bracket(f['se_b'], 4)} "
             f"R2={fmt_bracket(f['R2'], 5)} "
-            f"F(0.5,0.25)={fmt_bracket(f['F_05_025'], 2)} "
-            f"F(0.5,0.5)={fmt_bracket(f['F_05_05'], 2)} "
-            f"F(0.25,0)={fmt_bracket(f['F_025_0'], 1)}"
+            f"F(0.5,0.25)={fmt_bracket(f['F_05_025'], 2)} p={fmt_bracket(f['p_05_025'], 5)} "
+            f"F(0.5,0.5)={fmt_bracket(f['F_05_05'], 2)} (p={float(f['p_05_05'].mid()):.2e}) "
+            f"F(0.25,0)={fmt_bracket(f['F_025_0'], 1)} (p={float(f['p_025_0'].mid()):.2e})"
+        )
+
+    def fmt_inter(key: str) -> str:
+        it = inter[key]
+        return (
+            f"n={it['n']} g={fmt_bracket(it['g'], 4)}+/-{fmt_bracket(it['se_g'], 4)} "
+            f"t={fmt_bracket(it['t_g'], 3)} p={fmt_bracket(it['p_g'], 5)} "
+            f"R2={fmt_bracket(it['R2'], 5)}"
         )
 
     print("PC-5818 PMF MHD DECAY PARTIAL RESULT VERIFIED")
@@ -896,32 +1048,49 @@ def main() -> None:
         f"audit_box_and_helicity: lB_over_L=[{min_lB_L:.3f},{max_lB_L:.3f}] "
         f"p_IH12=[{min_pIH:.3f},{max_pIH:.3f}] IH1_over_IH3=[{min_ih13:.3f},{max_ih13:.3f}] "
         f"max_abs_sigma_M_true={max_sig_t:.4f} task14_sigma_M_true={sig_t_14:.4f} "
-        f"p_S=[{min_pS:.3f},{max_pS:.3f}]"
+        f"sig_gt_010={n_sig_gt_010}/16 p_S=[{min_pS:.3f},{max_pS:.3f}]"
     )
     print(
-        f"theorem1_exact: inv_8pi2={th1['inv_8pi2']} conv_8_3={th1['conv_factor_8_3']} "
-        f"sigma_bias_2pi={th1['sigma_M_bias_2pi']} max_ohm_ceil_ratio={max_ohm_ratio:.4f} "
-        f"hel_ceil_pass=16/16"
+        f"audit_Re_late: range=[{min_Re:.1f},{max_Re:.1f}] "
+        f"task12={rows[12]['Re_late']:.1f} task8={rows[8]['Re_late']:.1f} task13={rows[13]['Re_late']:.1f}"
     )
     print(
-        f"theorem2_algebra: 12/12 exact table laws PASS conformal_invariance=PASS "
-        f"hosking_SP_pE={th2['hosking_sp_pE']} hosking_SP_pl={th2['hosking_sp_pl']}"
-    )
-    print(f"theorem3_all16_1pPm: {fmt_fit('all16_pm1')}")
-    print(f"theorem3_kSP60_12: {fmt_fit('ksp60_res_12')}")
-    print(f"theorem3_ftail_11: {fmt_fit('ftail_001_11')}")
-    print(f"theorem3_all16_ohm: {fmt_fit('all16_ohm')}")
-    print(f"theorem3_kSP60_ohm_12: {fmt_fit('ksp60_res_ohm_12')}")
-    print(f"theorem3_cSP_ohm_Sge140: min={min(c_sp_ohm):.4f} max={max(c_sp_ohm):.4f} count={len(c_sp_ohm)}")
-    print(
-        f"theorem4_reconn_grid: PMW84=PASS LSU13=PASS "
-        f"Sc_Pm1={th4['grid_table'][1]['Sc']} Sc_Pm64={th4['grid_table'][64]['Sc']} "
-        f"Nmin_1x_Sc={th4['grid_table'][64]['N_min_1x']} Nmin_4x_Sc={th4['grid_table'][64]['N_min_4x']} "
-        f"Nmin_1x_EW_S1e12_Pm1e6={th4['N_min_1x_S1e12_Pm1e6']}"
+        f"prop1_exact: inv_8pi2={pr1['inv_8pi2']} conv_8_3={pr1['conv_factor_8_3']} "
+        f"conv_2pi={pr1['conv_factor_2pi']} sigma_bias_2pi={pr1['sigma_M_bias_2pi']} "
+        f"max_ohm_ceil_ratio={max_ohm_ratio:.4f} hel_ceil_pass=16/16"
     )
     print(
-        f"theorem5_hel_cross: fast_sig1e-2={th5['hosking_fast_a0']['sig_0.01']} "
-        f"SP_sig1e-2={th5['hosking_sp_a05']['sig_0.01']} res_sig1e-2={th5['hosking_res_a1']['sig_0.01']}"
+        f"prop2_algebra: 12/12 exact table laws PASS conformal_invariance=PASS "
+        f"hosking_SP_pE={pr2['hosking_sp_pE']} hosking_SP_pl={pr2['hosking_sp_pl']}"
+    )
+    print(f"reg_all16_1pPm: {fmt_fit('all16_pm1')}")
+    print(f"reg_all16_Pm: {fmt_fit('all16_pm')}")
+    print(f"reg_kSP60_12: {fmt_fit('ksp60_res_12')}")
+    print(f"reg_ftail_11: {fmt_fit('ftail_001_11')}")
+    print(f"reg_all16_ohm: {fmt_fit('all16_ohm')}")
+    print(f"reg_kSP60_ohm_12: {fmt_fit('ksp60_res_ohm_12')}")
+    print(f"reg_sig_lt_010_8: {fmt_fit('sig_lt_010_8')}")
+    print(f"reg_sig_lt_010_ohm_8: {fmt_fit('sig_lt_010_ohm_8')}")
+    print(f"reg_inter_all16_tauR: {fmt_inter('all16_tauR')}")
+    print(f"reg_inter_kSP60_tauR: {fmt_inter('ksp60_12_tauR')}")
+    print(f"reg_inter_all16_ohm: {fmt_inter('all16_ohm')}")
+    print(f"reg_inter_kSP60_ohm: {fmt_inter('ksp60_12_ohm')}")
+    print(f"reg_cSP_ohm_Sge140: min={min(c_sp_ohm):.4f} max={max(c_sp_ohm):.4f} count={len(c_sp_ohm)}")
+    print(
+        f"bnv24_2pi: S2pi=[{arb_bracket(bnv['S2pi_min'], 1)[0]}, {arb_bracket(bnv['S2pi_max'], 1)[1]}] "
+        f"Re2pi=[{arb_bracket(bnv['Re2pi_bnv_min'], 1)[0]}, {arb_bracket(bnv['Re2pi_bnv_max'], 1)[1]}] "
+        f"task3_Lu={fmt_bracket(bnv['t3_Lu'], 2)} task3_CM={fmt_bracket(bnv['t3_CM'], 3)} "
+        f"slope_t3_M5={fmt_bracket(bnv['slope_t3_m5'], 4)} slope_M4_M2={fmt_bracket(bnv['slope_m4_m2'], 4)}"
+    )
+    print(
+        f"prop3_reconn_grid: PMW84=PASS LSU13=PASS "
+        f"Sc_Pm1={pr3['grid_table'][1]['Sc']} Sc_Pm64={pr3['grid_table'][64]['Sc']} "
+        f"Nmin_1x_Sc={pr3['grid_table'][64]['N_min_1x']} Nmin_4x_Sc={pr3['grid_table'][64]['N_min_4x']} "
+        f"Nmin_1x_EW_S1e12_Pm1e6={pr3['N_min_1x_S1e12_Pm1e6']}"
+    )
+    print(
+        f"lemma1_hel_cross: fast_sig1e-2={lm1['hosking_fast_a0']['sig_0.01']} "
+        f"SP_sig1e-2={lm1['hosking_sp_a05']['sig_0.01']} res_sig1e-2={lm1['hosking_res_a1']['sig_0.01']}"
     )
     print(f"tamper_tests: {n_tamper}/{n_tamper} PASSED")
     print(
