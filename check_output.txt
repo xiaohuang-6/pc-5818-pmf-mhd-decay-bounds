@@ -1,0 +1,19 @@
+PC-5818 PMF MHD DECAY PARTIAL RESULT VERIFIED
+flint_dps: 80
+bundle: solve_cpp_sha256=5efef791dca2d43d shards=16 raw_bytes=953660 gz_bytes=316329
+audit_parseval: max_eb0=2.85e-11 max_ebf=5.82e-13 max_euf=4.27e-14 max_tau_err=4.27e-07 max_sig_2pi_err=1.47e-10
+audit_energy_balance: max_abs_bal_all=0.2560 task12_0_05=+0.2847 max_abs_bal_30_60_trap=0.00136 max_abs_bal_30_60_pl=0.00129
+audit_resolution: k_dealias=85.33 keta_max_over=16/16 keta60_over=5/16 kSP60_over=4/16 spearman_kSP=1.000000 spearman_keta=0.920588 spearman_nz_kSP=1.000000 spearman_nz_keta=0.839161
+audit_box_and_helicity: lB_over_L=[0.233,0.469] p_IH12=[-2.259,-0.405] IH1_over_IH3=[1.585,9.805] max_abs_sigma_M_true=0.2019 task14_sigma_M_true=0.1936 p_S=[-0.464,-0.136]
+theorem1_exact: inv_8pi2=[0.01266514, 0.01266515] conv_8_3=[2.66666666, 2.66666667] sigma_bias_2pi=[6.28318530, 6.28318531] max_ohm_ceil_ratio=0.5392 hel_ceil_pass=16/16
+theorem2_algebra: 12/12 exact table laws PASS conformal_invariance=PASS hosking_SP_pE=[1.17647058, 1.17647059] hosking_SP_pl=[0.47058823, 0.47058824]
+theorem3_all16_1pPm: n=16 C=[0.0545, 0.0546] a=[0.4596, 0.4597]+/-[0.0348, 0.0349] b=[0.1782, 0.1783]+/-[0.0351, 0.0352] R2=[0.97910, 0.97911] F(0.5,0.25)=[9.16, 9.17] F(0.5,0.5)=[103.46, 103.47] F(0.25,0)=[108.9, 109.0]
+theorem3_kSP60_12: n=12 C=[0.0349, 0.0350] a=[0.5422, 0.5423]+/-[0.0282, 0.0283] b=[0.1621, 0.1622]+/-[0.0237, 0.0238] R2=[0.99148, 0.99149] F(0.5,0.25)=[7.62, 7.63] F(0.5,0.5)=[156.80, 156.81] F(0.25,0)=[220.0, 220.1]
+theorem3_ftail_11: n=11 C=[0.0316, 0.0317] a=[0.5619, 0.5620]+/-[0.0254, 0.0255] b=[0.1579, 0.1580]+/-[0.0200, 0.0201] R2=[0.99409, 0.99410] F(0.5,0.25)=[10.76, 10.77] F(0.5,0.5)=[209.97, 209.98] F(0.25,0)=[293.3, 293.4]
+theorem3_all16_ohm: n=16 C=[0.0378, 0.0379] a=[0.5571, 0.5572]+/-[0.0223, 0.0224] b=[0.2061, 0.2062]+/-[0.0225, 0.0226] R2=[0.99392, 0.99393] F(0.5,0.25)=[3.27, 3.28] F(0.5,0.5)=[132.70, 132.71] F(0.25,0)=[466.5, 466.6]
+theorem3_kSP60_ohm_12: n=12 C=[0.0293, 0.0294] a=[0.6039, 0.6040]+/-[0.0248, 0.0249] b=[0.1988, 0.1989]+/-[0.0209, 0.0210] R2=[0.99492, 0.99493] F(0.5,0.25)=[8.85, 8.86] F(0.5,0.5)=[129.46, 129.47] F(0.25,0)=[422.2, 422.3]
+theorem3_cSP_ohm_Sge140: min=0.0450 max=0.0559 count=15
+theorem4_reconn_grid: PMW84=PASS LSU13=PASS Sc_Pm1=[14142.13, 14142.14] Sc_Pm64=[80622.57, 80622.58] Nmin_1x_Sc=[1199.99, 1200.01] Nmin_4x_Sc=[4799.99, 4800.01] Nmin_1x_EW_S1e12_Pm1e6=[379473.2, 379473.3]
+theorem5_hel_cross: fast_sig1e-2=[999.999, 1000.001] SP_sig1e-2=[681.292, 681.293] res_sig1e-2=[464.158, 464.159]
+tamper_tests: 12/12 PASSED
+privacy_and_hygiene: PASS (text_files=9, gz_files=16, 0 CRLF, 0 trailing ws, 0 draft markers, 0 private matches)

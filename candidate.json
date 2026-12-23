@@ -1,0 +1,131 @@
+{
+  "pc_id": "PC-005818",
+  "claim": "partial_result",
+  "status": "open",
+  "title": "Certified bounds, visco-resistive scaling analysis, and 16-shard 256^3 DNS audit of decaying non-helical MHD turbulence",
+  "bundle": {
+    "solve_cpp_bytes": 37189,
+    "solve_cpp_sha256": "5efef791dca2d43dfaf4bf992ac223c7027cf362b0833c814abb448713152530",
+    "shard_count": 16,
+    "total_raw_bytes": 953660,
+    "total_gz_bytes": 316329,
+    "compression": "gzip -9 -n (mtime=0, empty header filename)",
+    "grid_N": 256,
+    "k_peak_init": 12,
+    "t_final": 60.0,
+    "P_m_values": [1, 4, 16, 64],
+    "eta_m_range": [2.5e-5, 1.6e-3],
+    "seeds": [581800, 581815]
+  },
+  "certified_precision_dps": 80,
+  "theorems": {
+    "theorem1": {
+      "ohmic_poincare_constant_1_over_8pi2": ["0.01266514", "0.01266515"],
+      "integral_scale_conv_8_over_3": ["2.66666666", "2.66666667"],
+      "sigma_M_code_bias_2pi": ["6.28318530", "6.28318531"],
+      "max_observed_ohm_ceiling_ratio": 0.5392,
+      "helicity_decay_ceiling_pass": "16/16"
+    },
+    "theorem2": {
+      "table_laws_verified": 12,
+      "conformal_invariance_radiation_era": true,
+      "hosking_sp_pE": ["1.17647058", "1.17647059"],
+      "hosking_sp_pl": ["0.47058823", "0.47058824"],
+      "observed_p_S_range": [-0.464, -0.136]
+    },
+    "theorem3_ols_1pPm": {
+      "all16_tauR": {
+        "n": 16,
+        "C": ["0.0545", "0.0546"],
+        "alpha": ["0.4596", "0.4597"],
+        "se_alpha": ["0.0348", "0.0349"],
+        "beta": ["0.1782", "0.1783"],
+        "se_beta": ["0.0351", "0.0352"],
+        "R2": ["0.97910", "0.97911"],
+        "F_05_025": ["9.16", "9.17"],
+        "F_05_05": ["103.46", "103.47"],
+        "F_025_0": ["108.9", "109.0"]
+      },
+      "kSP60_resolved_12_tauR": {
+        "n": 12,
+        "C": ["0.0349", "0.0350"],
+        "alpha": ["0.5422", "0.5423"],
+        "se_alpha": ["0.0282", "0.0283"],
+        "beta": ["0.1621", "0.1622"],
+        "se_beta": ["0.0237", "0.0238"],
+        "R2": ["0.99148", "0.99149"],
+        "F_05_025": ["7.62", "7.63"],
+        "F_05_05": ["156.80", "156.81"],
+        "F_025_0": ["220.0", "220.1"]
+      },
+      "ftail_001_11_tauR": {
+        "n": 11,
+        "C": ["0.0316", "0.0317"],
+        "alpha": ["0.5619", "0.5620"],
+        "se_alpha": ["0.0254", "0.0255"],
+        "beta": ["0.1579", "0.1580"],
+        "se_beta": ["0.0200", "0.0201"],
+        "R2": ["0.99409", "0.99410"],
+        "F_05_025": ["10.76", "10.77"],
+        "F_05_05": ["209.97", "209.98"],
+        "F_025_0": ["293.3", "293.4"]
+      },
+      "all16_ohmic": {
+        "n": 16,
+        "C": ["0.0378", "0.0379"],
+        "alpha": ["0.5571", "0.5572"],
+        "se_alpha": ["0.0223", "0.0224"],
+        "beta": ["0.2061", "0.2062"],
+        "se_beta": ["0.0225", "0.0226"],
+        "R2": ["0.99392", "0.99393"],
+        "F_05_025": ["3.27", "3.28"],
+        "F_05_05": ["132.70", "132.71"],
+        "F_025_0": ["466.5", "466.6"]
+      },
+      "kSP60_resolved_12_ohmic": {
+        "n": 12,
+        "C": ["0.0293", "0.0294"],
+        "alpha": ["0.6039", "0.6040"],
+        "se_alpha": ["0.0248", "0.0249"],
+        "beta": ["0.1988", "0.1989"],
+        "se_beta": ["0.0209", "0.0210"],
+        "R2": ["0.99492", "0.99493"],
+        "F_05_025": ["8.85", "8.86"],
+        "F_05_05": ["129.46", "129.47"],
+        "F_025_0": ["422.2", "422.3"]
+      },
+      "c_SP_ohm_Sge140_range": [0.0450, 0.0559]
+    },
+    "theorem4": {
+      "Sc_Pm1": ["14142.13", "14142.14"],
+      "Sc_Pm64": ["80622.57", "80622.58"],
+      "N_min_1x_at_Sc": ["1199.99", "1200.01"],
+      "N_min_4x_at_Sc": ["4799.99", "4800.01"],
+      "N_min_1x_EW_S1e12_Pm1e6": ["379473.2", "379473.3"],
+      "spearman_kSP60_vs_ftail_all16": 1.0,
+      "spearman_keta60_vs_ftail_all16": 0.920588,
+      "spearman_kSP60_vs_ftail_nz12": 1.0,
+      "spearman_keta60_vs_ftail_nz12": 0.839161
+    },
+    "theorem5_helicity_crossover_sig1e-2": {
+      "hosking_fast_a0": ["999.999", "1000.001"],
+      "hosking_sp_a05": ["681.292", "681.293"],
+      "hosking_res_a1": ["464.158", "464.159"]
+    }
+  },
+  "audit_caveats": [
+    "solve.cpp line 644 under-reports |sigma_M| by exact factor 2*pi (true max 0.2019 on task 8, 0.1936 on task 14).",
+    "l_B = 2*pi <k^-1> is 8/3 times larger than Brandenburg's (3*pi/4)<k^-1>; S_code=7861.9 corresponds to S_Br=2948.2.",
+    "Full [0,60] trapezoid energy balance deficit reaches +25.6% (task 12) due to coarse dt_diag=0.5 sampling of the [0,0.5] viscous spike (+28.47%); late [30,60] balance holds to <=0.00136 (trapezoid) and <=0.00129 (piecewise power-law).",
+    "All 16 runs exceed k_dealias=85.33 in naive k_eta during the early transient (k_eta_max in [91.6, 956.9]); at t=60, 5/16 exceed k_dealias in k_eta and 4/16 exceed k_dealias in k_SP (tasks 7, 11, 14, 15).",
+    "l_B / L_box reaches [0.233, 0.469] at t=60, contaminating low-k Hosking estimators (I_H(k<=1)/I_H(k<=3.5) in [1.585, 9.805]; p_IH12 in [-2.259, -0.405]).",
+    "Single random seed per (P_m, eta_m) point; all runs sit well below S_c(P_m) ~ 10^4 (1+P_m)^{1/2} in the pre-plasmoid regime."
+  ],
+  "open_questions": [
+    "Asymptotic P_m and S scaling of tau_E/tau_A for 3D turbulent non-helical decay at S >> S_c(P_m) ~ 10^4 (1+P_m)^{1/2}.",
+    "Whether local current sheets in 3D decaying turbulence remain sub-critical or enter a plasmoid-dominated P_m^{1/2} (vs P_m^{1/4}) regime.",
+    "Hosking-integral vs anastrophy dominance at large scale separation L_box/l_B >> 10 and |sigma_M_true| << 1e-3.",
+    "Non-conformal radiation-era corrections (g_* transitions, free-streaming drag, Spitzer resistivity)."
+  ],
+  "tamper_tests": "12/12 PASSED"
+}
